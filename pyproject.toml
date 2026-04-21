@@ -8,7 +8,7 @@ version = "0.1.12"
 description = "All-in-one repository for state-of-the-art NeRFs"
 readme = "README.md"
 license = { text="Apache 2.0"}
-requires-python = ">=3.7.3"
+requires-python = ">=3.10"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Programming Language :: Python",
@@ -19,7 +19,6 @@ dependencies = [
     "tyro>=0.3.31",
     "gdown==4.6.0",
     "ninja==1.10.2.3",
-    "functorch==0.2.1",
     "h5py>=2.9.0",
     "imageio==2.21.1",
     "ipywidgets>=7.6",
@@ -33,22 +32,22 @@ dependencies = [
     "opencv-python==4.6.0.66",
     "plotly==5.7.0",
     "protobuf==3.20.0",
-    "pymeshlab==2022.2.post2",
     "pyngrok==5.1.0",
     "python-socketio==5.7.1",
     "requests",
     "rich==12.5.1",
     "scikit-image==0.19.3",
     "tensorboard==2.9.0",
-    "torch==1.12.1",
+    "torch>=2.7,<3",
     "torchmetrics[image]>=0.9.3",
     "torchtyping>=0.1.4",
-    "torchvision>=0.13.0",
+    "torchvision>=0.20",
     "u-msgpack-python>=2.4.1",
     #"nuscenes-devkit>=1.1.1",
     "wandb>=0.13.3",
     "xatlas",
-    "trimesh",
+    "trimesh>=4.0",
+    "fast-simplification>=0.1.7",
 ]
 
 [project.urls]
@@ -100,7 +99,7 @@ ns-render-mesh = "scripts.render_mesh:entrypoint"
 [options]
 # equivalent to using --extra-index-url with pip, which is needed for specifying the CUDA version torch and torchvision
 dependency_links = [
-    "https://download.pytorch.org/whl/cu113"
+    "https://download.pytorch.org/whl/cu128"
 ]
 
 [tool.setuptools.packages.find]
