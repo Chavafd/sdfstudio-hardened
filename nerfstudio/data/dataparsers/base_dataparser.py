@@ -55,7 +55,7 @@ class DataparserOutputs:
     """Camera object storing collection of camera information in dataset."""
     alpha_color: Optional[TensorType[3]] = None
     """Color of dataset background."""
-    scene_box: SceneBox = SceneBox()
+    scene_box: SceneBox = field(default_factory=SceneBox)
     """Scene box of dataset. Used to bound the scene or provide the scene scale depending on model."""
     mask_filenames: Optional[List[Path]] = None
     """Filenames for any masks that are required"""
@@ -86,7 +86,7 @@ class DataParserConfig(cfg.InstantiateConfig):
 
     _target: Type = field(default_factory=lambda: DataParser)
     """_target: target class to instantiate"""
-    data: Path = Path()
+    data: Path = field(default_factory=Path)
     """Directory specifying location of data."""
 
 
