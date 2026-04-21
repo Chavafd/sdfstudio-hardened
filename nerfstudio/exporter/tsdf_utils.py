@@ -25,9 +25,9 @@ from pathlib import Path
 from typing import List, Optional, Tuple, Union
 
 import numpy as np
-import pymeshlab
 import torch
 import torch.nn.functional as F
+import trimesh
 from rich.console import Console
 from skimage import measure
 from torchtyping import TensorType
@@ -138,7 +138,6 @@ class TSDF:
     @classmethod
     def export_mesh(cls, mesh: Mesh, filename: str):
         """Exports the mesh to a file.
-        We use pymeshlab to export the mesh as a PLY file.
 
         Args:
             mesh: The mesh to export.
@@ -148,22 +147,19 @@ class TSDF:
         face_matrix = mesh.faces.cpu().numpy().astype("int32")
         v_normals_matrix = mesh.normals.cpu().numpy().astype("float64")
         v_color_matrix = mesh.colors.cpu().numpy().astype("float64")
-        # colors need an alpha channel
+        # append alpha channel, convert float [0,1] -> uint8 [0,255] for trimesh
         v_color_matrix = np.concatenate([v_color_matrix, np.ones((v_color_matrix.shape[0], 1))], axis=-1)
+        vcolors_uint8 = (v_color_matrix * 255).clip(0, 255).astype(np.uint8)
 
-        # create a new Mesh
-        m = pymeshlab.Mesh(
-            vertex_matrix=vertex_matrix,
-            face_matrix=face_matrix,
-            v_normals_matrix=v_normals_matrix,
-            v_color_matrix=v_color_matrix,
+        # process=False: preserve TSDF output (trimesh would otherwise merge verts + recompute normals)
+        mesh_out = trimesh.Trimesh(
+            vertices=vertex_matrix,
+            faces=face_matrix,
+            vertex_normals=v_normals_matrix,
+            vertex_colors=vcolors_uint8,
+            process=False,
         )
-        # create a new MeshSet
-        ms = pymeshlab.MeshSet()
-        # add the mesh to the MeshSet
-        ms.add_mesh(m, "mesh")
-        # save the current mesh
-        ms.save_current_mesh(filename)
+        mesh_out.export(filename)
 
     def integrate_tsdf(
         self,

@@ -24,10 +24,11 @@ import sys
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
+import fast_simplification
 import numpy as np
 import open3d as o3d
-import pymeshlab
 import torch
+import trimesh
 from rich.console import Console
 from rich.progress import (
     BarColumn,
@@ -60,27 +61,28 @@ class Mesh:
     """Colors of the mesh."""
 
 
-def get_mesh_from_pymeshlab_mesh(mesh: pymeshlab.Mesh) -> Mesh:
-    """Get a Mesh from a pymeshlab mesh.
-    See https://pymeshlab.readthedocs.io/en/0.1.5/classes/mesh.html for details.
-    """
+def get_mesh_from_trimesh(mesh: trimesh.Trimesh) -> Mesh:
+    """Get a Mesh from a trimesh.Trimesh object."""
     return Mesh(
-        vertices=torch.from_numpy(mesh.vertex_matrix()).float(),
-        faces=torch.from_numpy(mesh.face_matrix()).long(),
-        normals=torch.from_numpy(np.copy(mesh.vertex_normal_matrix())).float(),
-        colors=torch.from_numpy(mesh.vertex_color_matrix()).float(),
+        vertices=torch.from_numpy(np.asarray(mesh.vertices)).float(),
+        faces=torch.from_numpy(np.asarray(mesh.faces)).long(),
+        normals=torch.from_numpy(np.asarray(mesh.vertex_normals)).float(),
+        colors=torch.from_numpy(np.asarray(mesh.visual.vertex_colors)[:, :3]).float() / 255.0,
     )
 
 
 def get_mesh_from_filename(filename: str, target_num_faces: Optional[int] = None) -> Mesh:
     """Get a Mesh from a filename."""
-    ms = pymeshlab.MeshSet()
-    ms.load_new_mesh(filename)
+    mesh = trimesh.load(filename)
     if target_num_faces is not None:
         CONSOLE.print("Running meshing decimation with quadric edge collapse")
-        ms.meshing_decimation_quadric_edge_collapse(targetfacenum=target_num_faces)
-    mesh = ms.current_mesh()
-    return get_mesh_from_pymeshlab_mesh(mesh)
+        reduced_v, reduced_f = fast_simplification.simplify(
+            np.asarray(mesh.vertices).astype(np.float32),
+            np.asarray(mesh.faces).astype(np.int32),
+            target_count=target_num_faces,
+        )
+        mesh = trimesh.Trimesh(vertices=reduced_v, faces=reduced_f)
+    return get_mesh_from_trimesh(mesh)
 
 
 def generate_point_cloud(

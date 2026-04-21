@@ -14,8 +14,8 @@
 
 from pathlib import Path
 
+import fast_simplification
 import numpy as np
-import pymeshlab
 import torch
 import trimesh
 from skimage import measure
@@ -173,12 +173,16 @@ def get_surface_sliding(
         combined.merge_vertices(digits_vertex=6)
         combined.export(filename)
         if simplify_mesh:
-            ms = pymeshlab.MeshSet()
-            ms.load_new_mesh(filename)
+            mesh_to_simplify = trimesh.load(filename)
 
             print("simply mesh")
-            ms.meshing_decimation_quadric_edge_collapse(targetfacenum=2000000)
-            ms.save_current_mesh(filename_simplify, save_face_color=False)
+            reduced_v, reduced_f = fast_simplification.simplify(
+                mesh_to_simplify.vertices.astype(np.float32),
+                mesh_to_simplify.faces.astype(np.int32),
+                target_count=2000000,
+            )
+            mesh_simplified = trimesh.Trimesh(vertices=reduced_v, faces=reduced_f)
+            mesh_simplified.export(filename_simplify)
 
 
 @torch.no_grad()
@@ -347,9 +351,13 @@ def get_surface_sliding_with_contraction(
 
         combined.export(filename)
         if simplify_mesh:
-            ms = pymeshlab.MeshSet()
-            ms.load_new_mesh(filename)
+            mesh_to_simplify = trimesh.load(filename)
 
             print("simply mesh")
-            ms.meshing_decimation_quadric_edge_collapse(targetfacenum=2000000)
-            ms.save_current_mesh(filename_simplify, save_face_color=False)
+            reduced_v, reduced_f = fast_simplification.simplify(
+                mesh_to_simplify.vertices.astype(np.float32),
+                mesh_to_simplify.faces.astype(np.int32),
+                target_count=2000000,
+            )
+            mesh_simplified = trimesh.Trimesh(vertices=reduced_v, faces=reduced_f)
+            mesh_simplified.export(filename_simplify)
