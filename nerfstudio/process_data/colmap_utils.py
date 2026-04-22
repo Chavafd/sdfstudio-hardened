@@ -624,7 +624,10 @@ def colmap_to_json(cameras_path: Path, images_path: Path, output_dir: Path, came
         "camera_model": camera_model.value,
     }
 
-    if camera_model == CameraModel.OPENCV:
+    # Guard against COLMAP PINHOLE cameras (4 params: fx, fy, cx, cy) being
+    # passed through with user-requested OPENCV/OPENCV_FISHEYE camera_model.
+    # If the actual camera has no distortion params, skip the distortion update.
+    if camera_model == CameraModel.OPENCV and len(camera_params) >= 8:
         out.update(
             {
                 "k1": float(camera_params[4]),
@@ -633,7 +636,7 @@ def colmap_to_json(cameras_path: Path, images_path: Path, output_dir: Path, came
                 "p2": float(camera_params[7]),
             }
         )
-    if camera_model == CameraModel.OPENCV_FISHEYE:
+    if camera_model == CameraModel.OPENCV_FISHEYE and len(camera_params) >= 8:
         out.update(
             {
                 "k1": float(camera_params[4]),
