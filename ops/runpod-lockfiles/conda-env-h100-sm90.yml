@@ -1,0 +1,7 @@
+name: sdf
+channels:
+  - defaults
+dependencies:
+  - cuda-toolkit=12.1
+  - python=3.11
+prefix: /root/miniconda3/envs/sdf
