@@ -23,7 +23,9 @@ from typing import Callable, Dict, Union
 
 import torch
 import torch.utils.data
-from torch._six import string_classes
+
+# torch._six was removed in torch 2.0+; inline the definition
+string_classes = (str, bytes)
 
 from nerfstudio.cameras.cameras import Cameras
 from nerfstudio.utils.images import BasicImages
