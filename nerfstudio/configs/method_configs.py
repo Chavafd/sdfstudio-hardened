@@ -40,6 +40,7 @@ from nerfstudio.data.datamanagers.variable_res_datamanager import (
 from nerfstudio.data.dataparsers.blender_dataparser import BlenderDataParserConfig
 from nerfstudio.data.dataparsers.dnerf_dataparser import DNeRFDataParserConfig
 from nerfstudio.data.dataparsers.friends_dataparser import FriendsDataParserConfig
+from nerfstudio.data.dataparsers.mipnerf360_dataparser import Mipnerf360DataParserConfig
 from nerfstudio.data.dataparsers.nerfstudio_dataparser import NerfstudioDataParserConfig
 from nerfstudio.data.dataparsers.phototourism_dataparser import (
     PhototourismDataParserConfig,
@@ -101,6 +102,7 @@ descriptions = {
     "neus-facto": "Implementation of NeuS similar to nerfacto where proposal sampler is used.",
     "neus-facto-bigmlp": "NeuS-facto with big MLP, it is used in training heritage data with 8 gpus",
     "bakedsdf": "Implementation of BakedSDF with multi-res hash grids",
+    "bakedsdf-fast": "BakedSDF preset tuned for H100: 80k iters, smaller hash, MipNeRF360 dataparser",
     "bakedsdf-mlp": "Implementation of BakedSDF with large MLPs",
     "neuralangelo": "Implementation of Neuralangelo",
     "bakedangelo": "Implementation of Neuralangelo with BakedSDF",
@@ -303,6 +305,78 @@ method_configs["bakedsdf"] = Config(
         "field_background": {
             "optimizer": AdamOptimizerConfig(lr=1e-3, eps=1e-15),
             "scheduler": NeuSSchedulerConfig(warm_up_end=500, learning_rate_alpha=0.05, max_steps=250000),
+        },
+    },
+    viewer=ViewerConfig(num_rays_per_chunk=1 << 15),
+    vis="viewer",
+)
+
+
+method_configs["bakedsdf-fast"] = Config(
+    method_name="bakedsdf",
+    trainer=TrainerConfig(
+        steps_per_eval_image=5000,
+        steps_per_eval_batch=5000,
+        steps_per_save=20000,
+        steps_per_eval_all_images=1000000,
+        max_num_iterations=80001,
+        mixed_precision=False,
+    ),
+    pipeline=VanillaPipelineConfig(
+        datamanager=VanillaDataManagerConfig(
+            dataparser=Mipnerf360DataParserConfig(),
+            train_num_rays_per_batch=10240,
+            eval_num_rays_per_batch=4096,
+            camera_optimizer=CameraOptimizerConfig(
+                mode="off", optimizer=AdamOptimizerConfig(lr=6e-4, eps=1e-8, weight_decay=1e-2)
+            ),
+        ),
+        model=BakedSDFModelConfig(
+            near_plane=0.2,
+            far_plane=1000.0,
+            overwrite_near_far_plane=True,
+            num_neus_samples_per_ray=32,
+            sdf_field=SDFFieldConfig(
+                use_grid_feature=True,
+                num_layers=2,
+                num_layers_color=2,
+                hidden_dim=256,
+                hidden_dim_color=256,
+                num_levels=14,
+                max_res=1024,
+                log2_hashmap_size=19,
+                geometric_init=True,
+                bias=0.05,
+                beta_init=0.1,
+                inside_outside=False,
+                use_appearance_embedding=False,
+                position_encoding_max_degree=8,
+                use_diffuse_color=True,
+                use_specular_tint=True,
+                use_reflections=True,
+                use_n_dot_v=True,
+                off_axis=True,
+            ),
+            eikonal_loss_mult=0.01,
+            background_model="none",
+            proposal_weights_anneal_max_num_iters=1000,
+            use_anneal_beta=True,
+            beta_anneal_max_num_iters=80000,
+            eval_num_rays_per_chunk=1024,
+        ),
+    ),
+    optimizers={
+        "proposal_networks": {
+            "optimizer": AdamOptimizerConfig(lr=1e-2, eps=1e-15),
+            "scheduler": MultiStepSchedulerConfig(max_steps=80000),
+        },
+        "fields": {
+            "optimizer": AdamOptimizerConfig(lr=1e-2, eps=1e-15),
+            "scheduler": NeuSSchedulerConfig(warm_up_end=500, learning_rate_alpha=0.05, max_steps=80000),
+        },
+        "field_background": {
+            "optimizer": AdamOptimizerConfig(lr=1e-3, eps=1e-15),
+            "scheduler": NeuSSchedulerConfig(warm_up_end=500, learning_rate_alpha=0.05, max_steps=80000),
         },
     },
     viewer=ViewerConfig(num_rays_per_chunk=1 << 15),
